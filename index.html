@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Bullet Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f3;
+      --bg-tertiary: #edece8;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b68;
+      --text-tertiary: #9b9a96;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --border-strong: rgba(0,0,0,0.35);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --blue-bg: #E6F1FB;
+      --blue-text: #0C447C;
+      --blue-border: #378ADD;
+      --green-border: #1D9E75;
+      --red-bg: #FCEBEB;
+      --red-border: #F09595;
+      --red-text: #791F1F;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #252523;
+        --bg-tertiary: #2e2e2b;
+        --text-primary: #f0efe9;
+        --text-secondary: #a0a09a;
+        --text-tertiary: #6b6b68;
+        --border: rgba(255,255,255,0.1);
+        --border-md: rgba(255,255,255,0.18);
+        --border-strong: rgba(255,255,255,0.28);
+        --blue-bg: #0c2e4a;
+        --blue-text: #85B7EB;
+        --blue-border: #378ADD;
+        --green-border: #1D9E75;
+        --red-bg: #3a1515;
+        --red-border: #A32D2D;
+        --red-text: #F09595;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; }
+
+    header { margin-bottom: 2rem; text-align: center; }
+    header h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+    header p { font-size: 14px; color: var(--text-secondary); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 500; padding: 3px 10px;
+      border-radius: 20px; background: var(--blue-bg);
+      color: var(--blue-text); border: 0.5px solid var(--blue-border);
+      margin-bottom: 12px;
+    }
+
+    .card {
+      background: var(--bg); border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1rem;
+    }
+
+    .section-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--text-secondary); margin-bottom: 6px;
+    }
+
+    .input-block { margin-bottom: 1.25rem; }
+    .input-block:last-child { margin-bottom: 0; }
+
+    textarea, input[type="number"], select {
+      width: 100%; border: 0.5px solid var(--border-md);
+      border-radius: var(--radius); padding: 10px 12px;
+      font-size: 13.5px; font-family: inherit; color: var(--text-primary);
+      background: var(--bg); outline: none; transition: border-color 0.15s; line-height: 1.6;
+    }
+    textarea { resize: vertical; }
+    textarea::placeholder, input::placeholder { color: var(--text-tertiary); }
+    textarea:focus, input:focus, select:focus { border-color: var(--border-strong); }
+
+    select {
+      cursor: pointer; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center;
+      background-color: var(--bg); padding-right: 28px;
+    }
+
+    .row { display: flex; gap: 12px; }
+    .row .input-block { flex: 1; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tag {
+      font-size: 12px; padding: 4px 12px; border-radius: 20px; cursor: pointer;
+      border: 0.5px solid var(--border-md); color: var(--text-secondary);
+      background: var(--bg-secondary); transition: all 0.12s; user-select: none;
+    }
+    .tag:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .tag.active { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
+
+    .tip { font-size: 11px; color: var(--text-tertiary); margin-top: 5px; }
+
+    .generate-btn {
+      width: 100%; padding: 11px 20px; font-size: 14px; font-weight: 500;
+      font-family: inherit; border-radius: var(--radius); cursor: pointer;
+      border: 0.5px solid var(--border-md); background: var(--bg);
+      color: var(--text-primary); transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 1.5rem;
+    }
+    .generate-btn:hover { background: var(--bg-secondary); }
+    .generate-btn:active { transform: scale(0.99); }
+    .generate-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .loading { display: flex; flex-direction: column; gap: 8px; margin-top: 1rem; }
+    .skeleton {
+      height: 58px; background: var(--bg-secondary);
+      border-radius: var(--radius); animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .error-box {
+      background: var(--red-bg); border: 0.5px solid var(--red-border);
+      border-radius: var(--radius); padding: 10px 14px;
+      font-size: 13px; color: var(--red-text); margin-top: 1rem;
+    }
+
+    .results { margin-top: 1.5rem; }
+    .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .result-title { font-size: 13px; font-weight: 500; }
+
+    .copy-all-btn {
+      font-size: 12px; padding: 5px 12px; border-radius: var(--radius);
+      border: 0.5px solid var(--border-md); background: var(--bg);
+      color: var(--text-secondary); cursor: pointer; font-family: inherit; transition: all 0.12s;
+    }
+    .copy-all-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+    .bullet-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .bullet-item {
+      background: var(--bg); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 12px 14px;
+      display: flex; gap: 10px; align-items: flex-start; transition: border-color 0.12s;
+    }
+    .bullet-item:hover { border-color: var(--border-md); }
+    .bullet-item.copied { border-color: var(--green-border); }
+
+    .bullet-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--blue-border); margin-top: 8px; flex-shrink: 0;
+    }
+
+    .bullet-text { font-size: 13.5px; line-height: 1.65; flex: 1; }
+
+    .copy-icon {
+      flex-shrink: 0; width: 28px; height: 28px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--bg-secondary); cursor: pointer;
+      color: var(--text-secondary); transition: all 0.12s; border: none;
+    }
+    .copy-icon:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+    footer { text-align: center; margin-top: 2rem; font-size: 12px; color: var(--text-tertiary); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      AI-Powered
+    </div>
+    <h1>Resume Bullet Generator</h1>
+    <p>Paste a job description — get human-sounding resume bullets tailored to it</p>
+  </header>
+
+  <div class="card">
+    <div class="input-block">
+      <div class="section-label">Job description</div>
+      <textarea id="jd" rows="6" placeholder="Paste the full job description here — responsibilities, qualifications, skills, etc."></textarea>
+    </div>
+
+    <div class="input-block">
+      <div class="section-label">Your role / experience to match</div>
+      <textarea id="experience" rows="3" placeholder="e.g. 'Software engineer at a fintech startup, built payment APIs, led a team of 3, improved uptime by 30%'"></textarea>
+      <p class="tip">Optional but recommended — makes bullets specific to your actual background</p>
+    </div>
+
+    <div class="row">
+      <div class="input-block">
+        <div class="section-label">Bullet style</div>
+        <select id="style">
+          <option value="achievement">Achievement-focused (metrics + impact)</option>
+          <option value="action">Strong action verbs</option>
+          <option value="storytelling">Brief story arc (situation → action → result)</option>
+          <option value="keyword">Keyword-dense (ATS optimized)</option>
+        </select>
+      </div>
+      <div class="input-block">
+        <div class="section-label">Number of bullets</div>
+        <input type="number" id="count" value="6" min="3" max="12" />
+      </div>
+    </div>
+
+    <div class="input-block">
+      <div class="section-label">Tone</div>
+      <div class="tags">
+        <span class="tag active" data-value="confident">Confident</span>
+        <span class="tag" data-value="humble">Humble</span>
+        <span class="tag" data-value="technical">Technical</span>
+        <span class="tag" data-value="leadership">Leadership</span>
+        <span class="tag" data-value="collaborative">Collaborative</span>
+        <span class="tag" data-value="entrepreneurial">Entrepreneurial</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="generate-btn" id="gen-btn" onclick="generate()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Generate resume bullets
+  </button>
+
+  <div id="loading" style="display:none" class="loading">
+    <div class="skeleton"></div>
+    <div class="skeleton" style="animation-delay:0.1s"></div>
+    <div class="skeleton" style="animation-delay:0.2s"></div>
+    <div class="skeleton" style="height:72px;animation-delay:0.3s"></div>
+    <div class="skeleton" style="animation-delay:0.4s"></div>
+    <div class="skeleton" style="animation-delay:0.5s"></div>
+  </div>
+
+  <div id="error" style="display:none" class="error-box"></div>
+
+  <div id="results" style="display:none" class="results">
+    <div class="result-header">
+      <span class="result-title" id="result-label">Generated bullets</span>
+      <button class="copy-all-btn" onclick="copyAll()">Copy all</button>
+    </div>
+    <div class="bullet-list" id="bullet-list"></div>
+  </div>
+
+  <footer>Built with Claude AI &mdash; Anthropic</footer>
+</div>
+
+<script>
+  let selectedTone = 'confident';
+
+  document.querySelectorAll('.tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+      tag.classList.add('active');
+      selectedTone = tag.dataset.value;
+    });
+  });
+
+  async function generate() {
+    const jd = document.getElementById('jd').value.trim();
+    const experience = document.getElementById('experience').value.trim();
+    const style = document.getElementById('style').value;
+    const count = parseInt(document.getElementById('count').value) || 6;
+
+    if (!jd) { showError('Please paste a job description first.'); return; }
+
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('error').style.display = 'none';
+
+    const styleInstructions = {
+      achievement: 'Write achievement-focused bullets that lead with a strong action verb and include specific metrics, percentages, or quantifiable outcomes.',
+      action: 'Open every bullet with a powerful, varied action verb (e.g., Spearheaded, Engineered, Orchestrated). Never repeat a verb.',
+      storytelling: 'Write bullets that briefly convey situation → action → result in one tight sentence.',
+      keyword: 'Prioritize keywords and skills from the job description. Use the exact terminology the JD uses. Make bullets ATS-friendly.'
+    };
+
+    const systemPrompt = `You are an expert resume writer who crafts natural, human-sounding resume bullet points. Do NOT sound AI-generated. Avoid filler phrases like "demonstrated ability to" or "leveraged synergies". Write with specificity and punch.
+
+${styleInstructions[style]}
+Tone: ${selectedTone}.
+
+Rules:
+- One sentence per bullet, past-tense action verb to start
+- Sound like a real person, not a job posting
+- Vary verbs and sentence structure
+- Sound like accomplishments, not duties
+- Return ONLY a JSON array of strings, nothing else`;
+
+    const userPrompt = `Job Description:\n${jd}\n\n${experience ? `My Background:\n${experience}\n\nAlign bullets to the JD using my real experience.` : 'Generate bullets fitting this role based on common experience.'}\n\nGenerate exactly ${count} bullets. Return ONLY a JSON array: ["bullet 1", "bullet 2", ...]`;
+
+    try {
+      // Calls our own /api/generate serverless function — no CORS issues, API key stays secret
+      const response = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: userPrompt }]
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || 'Server error');
+
+      const text = data.content.map(b => b.text || '').join('');
+      const clean = text.replace(/```json|```/g, '').trim();
+      const bullets = JSON.parse(clean);
+
+      if (!Array.isArray(bullets) || bullets.length === 0) throw new Error('No bullets returned');
+      renderBullets(bullets);
+    } catch (err) {
+      showError('Error: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      document.getElementById('loading').style.display = 'none';
+    }
+  }
+
+  function renderBullets(bullets) {
+    const list = document.getElementById('bullet-list');
+    list.innerHTML = '';
+    document.getElementById('result-label').textContent = `${bullets.length} resume bullets`;
+    bullets.forEach(bullet => {
+      const item = document.createElement('div');
+      item.className = 'bullet-item';
+      item.innerHTML = `
+        <div class="bullet-dot"></div>
+        <div class="bullet-text">${bullet}</div>
+        <button class="copy-icon" title="Copy">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>`;
+      item.querySelector('.copy-icon').addEventListener('click', function() {
+        navigator.clipboard.writeText('• ' + bullet).then(() => {
+          item.classList.add('copied');
+          this.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+          setTimeout(() => {
+            item.classList.remove('copied');
+            this.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+          }, 1800);
+        });
+      });
+      list.appendChild(item);
+    });
+    document.getElementById('results').style.display = 'block';
+  }
+
+  function copyAll() {
+    const bullets = [...document.querySelectorAll('.bullet-text')].map(el => '• ' + el.textContent).join('\n');
+    navigator.clipboard.writeText(bullets).then(() => {
+      const btn = document.querySelector('.copy-all-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy all', 1800);
+    });
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('loading').style.display = 'none';
+  }
+</script>
+</body>
+</html>
